@@ -4,6 +4,7 @@ import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 
 public abstract class Task {
+    private int id; // diisi database, 0 berarti belum tersimpan
     private String judul;
     private LocalDate deadline;
     private boolean selesai;
@@ -35,6 +36,19 @@ public abstract class Task {
 
     public void tandaiSelesai() {
         this.selesai = true;
+    }
+
+    // Dipakai saat memuat data dari database
+    public void setSelesai(boolean selesai) {
+        this.selesai = selesai;
+    }
+
+    public int getId() {
+        return id;
+    }
+
+    public void setId(int id) {
+        this.id = id;
     }
 
     public String getJudul() {

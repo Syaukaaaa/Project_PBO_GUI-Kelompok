@@ -121,6 +121,19 @@ public class MainFrame extends JFrame {
 
         initComponents();
         sinkronkanSemuaTampilan();
+        tampilkanInfoDatabase();
+    }
+
+    // Memberi tahu pengguna jika database tidak terhubung (data hanya disimpan sementara)
+    private void tampilkanInfoDatabase() {
+        if (manager.isPakaiDatabase()) {
+            return;
+        }
+        SwingUtilities.invokeLater(() -> JOptionPane.showMessageDialog(this,
+            "Database PostgreSQL tidak terhubung.\n"
+                + "Aplikasi tetap berjalan, tetapi data hanya disimpan sementara dan hilang saat aplikasi ditutup.\n\n"
+                + "Penyebab: " + manager.getPesanDatabase(),
+            "Database Tidak Terhubung", JOptionPane.WARNING_MESSAGE));
     }
 
     private static String pilihFontModern() {
@@ -135,6 +148,10 @@ public class MainFrame extends JFrame {
     }
 
     private void isiDataContohAwal() {
+        // Jika memakai database, data berasal dari tabel tasks, jadi tidak perlu data contoh
+        if (manager.isPakaiDatabase()) {
+            return;
+        }
         LocalDate today = LocalDate.now();
         manager.tambahTask("Project Akhir GUI OOP", today.plusDays(2), "Proyek", "DO.IT Web Dashboard");
         manager.tambahTask("Presentasi Demo PBO", today.plusDays(5), "Proyek", "Aplikasi Manajemen Tugas");
