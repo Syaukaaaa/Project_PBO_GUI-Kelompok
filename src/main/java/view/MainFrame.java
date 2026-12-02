@@ -534,7 +534,8 @@ public class MainFrame extends JFrame {
         urgentFeedContainer.removeAll();
         List<Task> aktifTerurut = semua.stream()
             .filter(t -> !t.isSelesai())
-            .sorted(Comparator.comparingInt(this::skorPrioritas).thenComparing(Task::getDeadline))
+            .sorted(Comparator.comparingInt(this::skorPrioritas)
+                .thenComparing(Task::getDeadline, Comparator.nullsLast(Comparator.naturalOrder())))
             .limit(6)
             .collect(Collectors.toList());
 
@@ -630,10 +631,11 @@ public class MainFrame extends JFrame {
         lblJudul.setFont(new Font(FONT_FAMILY, Font.BOLD, 13));
         lblJudul.setForeground(TEXT_PRIMARY);
 
-        String meta = t.getJenis() + " (" + t.getDetail() + ")  •  Deadline: " + t.getDeadline().format(FORMAT_TANGGAL);
+        String teksDeadline = t.punyaDeadline() ? t.getDeadline().format(FORMAT_TANGGAL) : "Tanpa deadline";
+        String meta = t.getJenis() + " (" + t.getDetail() + ")  •  Deadline: " + teksDeadline;
         JLabel lblMeta = new JLabel(meta);
         lblMeta.setFont(new Font(FONT_FAMILY, Font.PLAIN, 11));
-        lblMeta.setForeground(t.getDeadline().isBefore(LocalDate.now()) ? ROSE_MAIN : TEXT_SECONDARY);
+        lblMeta.setForeground(t.punyaDeadline() && t.getDeadline().isBefore(LocalDate.now()) ? ROSE_MAIN : TEXT_SECONDARY);
 
         info.add(lblJudul);
         info.add(lblMeta);
@@ -741,8 +743,7 @@ public class MainFrame extends JFrame {
         cmbJenis = buatModernComboBox(new String[]{"Akademik", "Harian", "Proyek"});
         cmbJenis.addActionListener(e -> updateLabelDetail());
 
-        txtDeadline = new ModernTextField("DD-MM-YYYY");
-        txtDeadline.setText(LocalDate.now().plusDays(3).format(FORMAT_TANGGAL));
+        txtDeadline = new ModernTextField("DD-MM-YYYY (kosongkan jika tanpa deadline)");
 
         lblDetail = buatLabelForm("Mata Kuliah");
         txtDetail = new ModernTextField("Masukkan nama mata kuliah...");
@@ -773,7 +774,7 @@ public class MainFrame extends JFrame {
         // Baris Label Bawah
         gbc.insets = new Insets(0, 0, 5, 16);
         gbc.gridx = 0; gbc.gridy = 2;
-        grid.add(buatLabelForm("Batas Waktu (DD-MM-YYYY)"), gbc);
+        grid.add(buatLabelForm("Batas Waktu (opsional)"), gbc);
 
         gbc.insets = new Insets(0, 0, 5, 0);
         gbc.gridx = 1; gbc.gridy = 2;
@@ -1067,7 +1068,7 @@ public class MainFrame extends JFrame {
             boolean isSelected = cellDate.equals(selectedCalendarDate);
 
             List<Task> tasksOnDate = semua.stream()
-                .filter(t -> t.getDeadline().equals(cellDate))
+                .filter(t -> cellDate.equals(t.getDeadline()))
                 .collect(Collectors.toList());
 
             JPanel cell = buatSelKalender(cellDate, isCurrentMonth, isToday, isSelected, tasksOnDate);
@@ -1208,7 +1209,8 @@ public class MainFrame extends JFrame {
         lblAgendaDateTitle.setText(selectedCalendarDate.format(fmt));
 
         List<Task> tasksHariIni = manager.getSemuaTask().stream()
-            .filter(t -> t.getDeadline().equals(selectedCalendarDate))
+            .filter(t -> selectedCalendarDate.equals(t.getDeadline()))
+            .sorted(Comparator.comparing(Task::isSelesai))
             .collect(Collectors.toList());
 
         lblAgendaSubTitle.setText(tasksHariIni.size() + " tugas terjadwal pada tanggal ini");
@@ -1385,7 +1387,7 @@ public class MainFrame extends JFrame {
                     if (!isSel && row != hoveredRow) {
                         lbl.setBackground(new Color(250, 251, 253));
                     }
-                } else if (task != null && col == 4) {
+                } else if (task != null && col == 4 && task.punyaDeadline()) {
                     if (task.getDeadline().isBefore(LocalDate.now())) {
                         lbl.setForeground(ROSE_MAIN);
                         lbl.setFont(new Font(FONT_FAMILY, Font.BOLD, 12));
@@ -1452,7 +1454,7 @@ public class MainFrame extends JFrame {
             "Apakah Anda yakin tugas ini sudah benar-benar selesai?\n\n"
                 + "• Judul Tugas   : " + task.getJudul() + "\n"
                 + "• Kategori        : " + task.getJenis() + " (" + task.getDetail() + ")\n"
-                + "• Batas Waktu  : " + task.getDeadline().format(FORMAT_TANGGAL),
+                + "• Batas Waktu  : " + (task.punyaDeadline() ? task.getDeadline().format(FORMAT_TANGGAL) : "Tanpa deadline"),
             "Konfirmasi Penyelesaian Tugas",
             JOptionPane.YES_NO_OPTION,
             JOptionPane.QUESTION_MESSAGE,
@@ -1486,15 +1488,18 @@ public class MainFrame extends JFrame {
             return;
         }
 
-        LocalDate deadline;
-        try {
-            deadline = LocalDate.parse(deadlineStr, FORMAT_TANGGAL);
-        } catch (DateTimeParseException ex) {
-            JOptionPane.showMessageDialog(this,
-                "Format deadline tidak valid! Gunakan format DD-MM-YYYY (contoh: 05-12-2026).",
-                "Format Tanggal Salah", JOptionPane.ERROR_MESSAGE);
-            txtDeadline.requestFocus();
-            return;
+        // Deadline opsional: kosong berarti tugas tanpa deadline
+        LocalDate deadline = null;
+        if (!deadlineStr.isEmpty()) {
+            try {
+                deadline = LocalDate.parse(deadlineStr, FORMAT_TANGGAL);
+            } catch (DateTimeParseException ex) {
+                JOptionPane.showMessageDialog(this,
+                    "Format deadline tidak valid! Gunakan format DD-MM-YYYY (contoh: 05-12-2026), atau kosongkan jika tanpa deadline.",
+                    "Format Tanggal Salah", JOptionPane.ERROR_MESSAGE);
+                txtDeadline.requestFocus();
+                return;
+            }
         }
 
         if (detail.isEmpty()) {
@@ -1506,8 +1511,10 @@ public class MainFrame extends JFrame {
         }
 
         manager.tambahTask(judul, deadline, jenis, detail);
-        selectedCalendarDate = deadline;
-        currentMonth = YearMonth.from(deadline);
+        if (deadline != null) {
+            selectedCalendarDate = deadline;
+            currentMonth = YearMonth.from(deadline);
+        }
 
         sinkronkanSemuaTampilan();
         resetForm();
@@ -1564,13 +1571,19 @@ public class MainFrame extends JFrame {
             : new ArrayList<>(manager.filterByJenis(pilihanJenis));
 
         String pilihanSort = cmbSort.getSelectedItem().toString();
+        Comparator<Task> urutDeadline = Comparator.comparing(Task::getDeadline,
+            Comparator.nullsLast(Comparator.naturalOrder()));
+
         if ("Deadline Terdekat".equals(pilihanSort)) {
-            hasil.sort(Comparator.comparing(Task::getDeadline));
+            hasil.sort(urutDeadline);
         } else if ("Prioritas Tertinggi".equals(pilihanSort)) {
             hasil.sort(Comparator
                 .comparingInt(this::skorPrioritas)
-                .thenComparing(Task::getDeadline));
+                .thenComparing(urutDeadline));
         }
+
+        // Tugas yang sudah selesai ditaruh di bagian akhir (sort stabil, urutan lain tetap)
+        hasil.sort(Comparator.comparing(Task::isSelesai));
 
         model.setTasks(hasil);
     }
@@ -1586,7 +1599,7 @@ public class MainFrame extends JFrame {
 
     private void resetForm() {
         txtJudul.setText("");
-        txtDeadline.setText(LocalDate.now().plusDays(3).format(FORMAT_TANGGAL));
+        txtDeadline.setText("");
         cmbJenis.setSelectedIndex(0);
         txtDetail.setText("");
         txtJudul.requestFocus();

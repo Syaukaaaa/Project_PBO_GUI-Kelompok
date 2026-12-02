@@ -63,6 +63,9 @@ public class TaskTableModel extends AbstractTableModel {
 
     private String formatDeadline(Task task) {
         LocalDate deadline = task.getDeadline();
+        if (deadline == null) {
+            return "Tanpa deadline";
+        }
         String tanggalStr = deadline.format(FORMAT_TANGGAL);
 
         if (task.isSelesai()) {

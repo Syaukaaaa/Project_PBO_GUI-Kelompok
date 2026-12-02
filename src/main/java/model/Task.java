@@ -22,9 +22,9 @@ public abstract class Task {
     public abstract String getDetail();
 
     // Tugas aktif yang sisa waktunya <= ambang subclass (termasuk yang terlambat) = Mendesak.
-    // Tugas yang sudah selesai tidak pernah Mendesak.
+    // Tugas yang sudah selesai atau tanpa deadline tidak pernah Mendesak.
     public String getPriority() {
-        if (!selesai) {
+        if (!selesai && deadline != null) {
             long sisaHari = ChronoUnit.DAYS.between(LocalDate.now(), deadline);
             if (sisaHari <= getBatasMendesakHari()) {
                 return "Mendesak";
@@ -39,6 +39,11 @@ public abstract class Task {
 
     public String getJudul() {
         return judul;
+    }
+
+    // Deadline bersifat opsional, bisa bernilai null (tugas tanpa deadline)
+    public boolean punyaDeadline() {
+        return deadline != null;
     }
 
     public LocalDate getDeadline() {
