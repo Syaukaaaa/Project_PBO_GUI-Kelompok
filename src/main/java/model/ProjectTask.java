@@ -1,9 +1,10 @@
 package model;
 
 import java.time.LocalDate;
-import java.time.temporal.ChronoUnit;
 
 public class ProjectTask extends Task {
+    public static final int BATAS_MENDESAK_HARI = 3;
+
     private String namaProyek;
 
     public ProjectTask(String judul, LocalDate deadline, String namaProyek) {
@@ -12,12 +13,13 @@ public class ProjectTask extends Task {
     }
 
     @Override
-    public String getPriority() {
-        long sisaHari = ChronoUnit.DAYS.between(LocalDate.now(), getDeadline());
-        if (sisaHari <= 3) {
-            return "Mendesak";
-        }
+    protected String getPrioritasDasar() {
         return "Tinggi";
+    }
+
+    @Override
+    protected int getBatasMendesakHari() {
+        return BATAS_MENDESAK_HARI;
     }
 
     @Override

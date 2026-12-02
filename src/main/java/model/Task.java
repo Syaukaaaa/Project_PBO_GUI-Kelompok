@@ -1,6 +1,7 @@
 package model;
 
 import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
 
 public abstract class Task {
     private String judul;
@@ -13,9 +14,24 @@ public abstract class Task {
         this.selesai = false;
     }
 
-    public abstract String getPriority();
+    // Diisi oleh subclass (polymorphism)
+    protected abstract String getPrioritasDasar();
+    protected abstract int getBatasMendesakHari();
+
     public abstract String getJenis();
     public abstract String getDetail();
+
+    // Tugas aktif yang sisa waktunya <= ambang subclass (termasuk yang terlambat) = Mendesak.
+    // Tugas yang sudah selesai tidak pernah Mendesak.
+    public String getPriority() {
+        if (!selesai) {
+            long sisaHari = ChronoUnit.DAYS.between(LocalDate.now(), deadline);
+            if (sisaHari <= getBatasMendesakHari()) {
+                return "Mendesak";
+            }
+        }
+        return getPrioritasDasar();
+    }
 
     public void tandaiSelesai() {
         this.selesai = true;

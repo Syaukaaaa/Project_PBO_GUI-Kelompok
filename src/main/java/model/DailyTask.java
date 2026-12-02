@@ -3,6 +3,8 @@ package model;
 import java.time.LocalDate;
 
 public class DailyTask extends Task {
+    public static final int BATAS_MENDESAK_HARI = 1;
+
     private String catatan;
 
     public DailyTask(String judul, LocalDate deadline, String catatan) {
@@ -11,8 +13,13 @@ public class DailyTask extends Task {
     }
 
     @Override
-    public String getPriority() {
+    protected String getPrioritasDasar() {
         return "Sedang";
+    }
+
+    @Override
+    protected int getBatasMendesakHari() {
+        return BATAS_MENDESAK_HARI;
     }
 
     @Override

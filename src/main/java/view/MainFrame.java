@@ -1,5 +1,8 @@
 package view;
 
+import model.AcademicTask;
+import model.DailyTask;
+import model.ProjectTask;
 import model.Task;
 import service.TaskManager;
 
@@ -39,7 +42,8 @@ public class MainFrame extends JFrame {
     private JLabel lblPageTitle;
 
     // Komponen Dashboard Overview
-    private JLabel lblKpiTotal;
+    private JLabel lblKpiSelesai;
+    private JLabel lblKpiProgresInfo;
     private JLabel lblKpiMendesak;
     private JLabel lblKpiAktif;
     private JLabel lblKpiPersen;
@@ -109,7 +113,7 @@ public class MainFrame extends JFrame {
         isiDataContohAwal();
         this.model = new TaskTableModel(manager.getSemuaTask());
 
-        setTitle("TaskFlow — Workspace Manajemen Tugas");
+        setTitle("DO.IT — Daily Task Activity");
         setSize(1200, 780);
         setMinimumSize(new Dimension(1020, 680));
         setLocationRelativeTo(null);
@@ -132,7 +136,7 @@ public class MainFrame extends JFrame {
 
     private void isiDataContohAwal() {
         LocalDate today = LocalDate.now();
-        manager.tambahTask("Project Akhir GUI OOP", today.plusDays(2), "Proyek", "TaskFlow Web Dashboard");
+        manager.tambahTask("Project Akhir GUI OOP", today.plusDays(2), "Proyek", "DO.IT Web Dashboard");
         manager.tambahTask("Presentasi Demo PBO", today.plusDays(5), "Proyek", "Aplikasi Manajemen Tugas");
         manager.tambahTask("Laporan Praktikum Basis Data", today.plusDays(6), "Akademik", "Sistem Basis Data");
         manager.tambahTask("Quiz Algoritma & Struktur Data", today.plusDays(1), "Akademik", "Struktur Data");
@@ -200,10 +204,10 @@ public class MainFrame extends JFrame {
 
         JPanel brandText = new JPanel(new GridLayout(2, 1, 0, 1));
         brandText.setOpaque(false);
-        JLabel lblName = new JLabel("TaskFlow");
+        JLabel lblName = new JLabel("DO.IT");
         lblName.setFont(new Font(FONT_FAMILY, Font.BOLD, 17));
         lblName.setForeground(Color.WHITE);
-        JLabel lblTag = new JLabel("Personal Task Workspace");
+        JLabel lblTag = new JLabel("Daily Task Activity");
         lblTag.setFont(new Font(FONT_FAMILY, Font.PLAIN, 11));
         lblTag.setForeground(SIDEBAR_TEXT);
         brandText.add(lblName);
@@ -254,7 +258,8 @@ public class MainFrame extends JFrame {
         lblInfoTitle.setForeground(Color.WHITE);
 
         JLabel lblInfoDesc = new JLabel("<html><body style='width:148px; color:#94A3B8; font-size:10px; line-height:1.35;'>"
-            + "Tugas proyek dengan tenggat <b>maks. 3 hari</b> otomatis berstatus <b>Mendesak</b>."
+            + "Tugas aktif otomatis <b>Mendesak</b> jika tenggat: Proyek ≤ " + ProjectTask.BATAS_MENDESAK_HARI
+            + " hari, Akademik ≤ " + AcademicTask.BATAS_MENDESAK_HARI + " hari, Harian ≤ " + DailyTask.BATAS_MENDESAK_HARI + " hari."
             + "</body></html>");
 
         infoCard.add(lblInfoTitle, BorderLayout.NORTH);
@@ -364,14 +369,14 @@ public class MainFrame extends JFrame {
         JPanel kpiGrid = new JPanel(new GridLayout(1, 4, 16, 0));
         kpiGrid.setOpaque(false);
 
-        lblKpiTotal = new JLabel("0");
+        lblKpiSelesai = new JLabel("0");
         lblKpiMendesak = new JLabel("0");
         lblKpiAktif = new JLabel("0");
         lblKpiPersen = new JLabel("0%");
 
-        kpiGrid.add(buatKartuKpi("TOTAL TUGAS", lblKpiTotal, "Seluruh daftar tugas tercatat", INDIGO_PRIMARY, INDIGO_SOFT));
-        kpiGrid.add(buatKartuKpi("MENDESAK", lblKpiMendesak, "Proyek dengan tenggat maks. 3 hari", ROSE_MAIN, ROSE_SOFT));
+        kpiGrid.add(buatKartuKpi("SELESAI", lblKpiSelesai, "Tugas yang sudah dikerjakan", EMERALD_MAIN, EMERALD_SOFT));
         kpiGrid.add(buatKartuKpi("BELUM SELESAI", lblKpiAktif, "Perlu segera dikerjakan", AMBER_MAIN, AMBER_SOFT));
+        kpiGrid.add(buatKartuKpi("MENDESAK", lblKpiMendesak, "Tugas aktif yang mendekati tenggat", ROSE_MAIN, ROSE_SOFT));
 
         // Kartu KPI ke-4: Progress Bar
         RoundedPanel progressCard = new RoundedPanel(16, BG_SURFACE, BORDER_SUBTLE);
@@ -391,9 +396,10 @@ public class MainFrame extends JFrame {
         progressBar = new RoundedProgressBar();
         progressBar.setPreferredSize(new Dimension(100, 10));
 
-        JLabel lblFoot = new JLabel("Persentase penyelesaian tugas");
-        lblFoot.setFont(new Font(FONT_FAMILY, Font.PLAIN, 11));
-        lblFoot.setForeground(TEXT_MUTED);
+        lblKpiProgresInfo = new JLabel("0 dari 0 tugas selesai");
+        lblKpiProgresInfo.setFont(new Font(FONT_FAMILY, Font.PLAIN, 11));
+        lblKpiProgresInfo.setForeground(TEXT_MUTED);
+        JLabel lblFoot = lblKpiProgresInfo;
 
         progressCard.add(topRow, BorderLayout.NORTH);
         progressCard.add(progressBar, BorderLayout.CENTER);
@@ -476,7 +482,11 @@ public class MainFrame extends JFrame {
     }
 
     private void perbaruiDashboardWidgets() {
-        List<Task> semua = manager.getSemuaTask();
+        // Semua statistik di bawah hanya menghitung tugas AKTIF (belum selesai),
+        // sehingga jumlahnya selalu sama dengan kartu "Belum Selesai".
+        List<Task> semua = manager.getSemuaTask().stream()
+            .filter(t -> !t.isSelesai())
+            .collect(Collectors.toList());
         int total = Math.max(semua.size(), 1);
 
         long jmlAkademik = semua.stream().filter(t -> "Akademik".equals(t.getJenis())).count();
@@ -488,11 +498,11 @@ public class MainFrame extends JFrame {
         long jmlSedang   = semua.stream().filter(t -> "Sedang".equals(t.getPriority())).count();
 
         categoryChartContainer.removeAll();
-        categoryChartContainer.add(buatBarStatistik("Tugas Akademik (Prioritas: Tinggi)", (int) jmlAkademik, total, AMBER_MAIN));
+        categoryChartContainer.add(buatBarStatistik("Tugas Akademik (Tinggi / Mendesak ≤ " + AcademicTask.BATAS_MENDESAK_HARI + " hari)", (int) jmlAkademik, total, AMBER_MAIN));
         categoryChartContainer.add(Box.createVerticalStrut(14));
-        categoryChartContainer.add(buatBarStatistik("Tugas Harian (Prioritas: Sedang)", (int) jmlHarian, total, INDIGO_PRIMARY));
+        categoryChartContainer.add(buatBarStatistik("Tugas Harian (Sedang / Mendesak ≤ " + DailyTask.BATAS_MENDESAK_HARI + " hari)", (int) jmlHarian, total, INDIGO_PRIMARY));
         categoryChartContainer.add(Box.createVerticalStrut(14));
-        categoryChartContainer.add(buatBarStatistik("Tugas Proyek (Tinggi / Mendesak, maks. 3 hari)", (int) jmlProyek, total, ROSE_MAIN));
+        categoryChartContainer.add(buatBarStatistik("Tugas Proyek (Tinggi / Mendesak ≤ " + ProjectTask.BATAS_MENDESAK_HARI + " hari)", (int) jmlProyek, total, ROSE_MAIN));
         categoryChartContainer.add(Box.createVerticalStrut(20));
 
         JSeparator sep = new JSeparator();
@@ -501,7 +511,7 @@ public class MainFrame extends JFrame {
         categoryChartContainer.add(sep);
         categoryChartContainer.add(Box.createVerticalStrut(16));
 
-        JLabel lblRingkasanPrioritas = new JLabel("Ringkasan Berdasarkan Tingkat Prioritas:");
+        JLabel lblRingkasanPrioritas = new JLabel("Ringkasan Prioritas (Tugas Belum Selesai):");
         lblRingkasanPrioritas.setFont(new Font(FONT_FAMILY, Font.BOLD, 12));
         lblRingkasanPrioritas.setForeground(TEXT_SECONDARY);
         lblRingkasanPrioritas.setAlignmentX(Component.LEFT_ALIGNMENT);
@@ -1589,13 +1599,14 @@ public class MainFrame extends JFrame {
         long aktif = semua.stream().filter(t -> !t.isSelesai()).count();
         long selesai = semua.stream().filter(Task::isSelesai).count();
 
-        lblKpiTotal.setText(String.valueOf(total));
+        lblKpiSelesai.setText(String.valueOf(selesai));
         lblKpiMendesak.setText(String.valueOf(mendesak));
         lblKpiAktif.setText(String.valueOf(aktif));
 
         int persen = (total == 0) ? 0 : (int) Math.round((selesai * 100.0) / total);
         lblKpiPersen.setText(persen + "%");
         progressBar.setValue(persen);
+        lblKpiProgresInfo.setText(selesai + " dari " + total + " tugas selesai");
 
         btnNavTasks.setBadgeCount((int) aktif);
         btnNavCalendar.setBadgeCount((int) mendesak);
