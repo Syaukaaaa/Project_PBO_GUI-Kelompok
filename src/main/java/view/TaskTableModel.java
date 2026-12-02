@@ -3,12 +3,14 @@ package view;
 import model.Task;
 import javax.swing.table.AbstractTableModel;
 import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
 
 public class TaskTableModel extends AbstractTableModel {
     private List<Task> tasks;
+    private static final DateTimeFormatter FORMAT_TANGGAL = DateTimeFormatter.ofPattern("dd-MM-yyyy");
     private final String[] kolom = {
         "No", "Judul Tugas", "Jenis", "Detail", "Deadline", "Prioritas", "Status"
     };
@@ -61,19 +63,21 @@ public class TaskTableModel extends AbstractTableModel {
 
     private String formatDeadline(Task task) {
         LocalDate deadline = task.getDeadline();
+        String tanggalStr = deadline.format(FORMAT_TANGGAL);
+
         if (task.isSelesai()) {
-            return deadline.toString();
+            return tanggalStr;
         }
 
         long sisaHari = ChronoUnit.DAYS.between(LocalDate.now(), deadline);
         if (sisaHari < 0) {
-            return deadline + "  •  Terlambat " + Math.abs(sisaHari) + " hari";
+            return tanggalStr + "  •  Terlambat " + Math.abs(sisaHari) + " hari";
         } else if (sisaHari == 0) {
-            return deadline + "  •  Hari ini!";
+            return tanggalStr + "  •  Hari ini!";
         } else if (sisaHari == 1) {
-            return deadline + "  •  Besok";
+            return tanggalStr + "  •  Besok";
         } else {
-            return deadline + "  •  " + sisaHari + " hari lagi";
+            return tanggalStr + "  •  " + sisaHari + " hari lagi";
         }
     }
 }

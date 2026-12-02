@@ -26,10 +26,12 @@ public class MainFrame extends JFrame {
     private final TaskManager manager;
     private final TaskTableModel model;
 
+    // Formatter Tanggal DD-MM-YYYY
+    private static final DateTimeFormatter FORMAT_TANGGAL = DateTimeFormatter.ofPattern("dd-MM-yyyy");
+
     // Navigasi Multi-Halaman (Sidebar + CardLayout)
     private CardLayout cardLayout;
     private JPanel pageContainer;
-    private String activePage = "DASHBOARD";
     private NavButton btnNavDashboard;
     private NavButton btnNavTasks;
     private NavButton btnNavCalendar;
@@ -107,7 +109,7 @@ public class MainFrame extends JFrame {
         isiDataContohAwal();
         this.model = new TaskTableModel(manager.getSemuaTask());
 
-        setTitle("TaskFlow — Web-Style OOP Task Workspace");
+        setTitle("TaskFlow — Workspace Manajemen Tugas");
         setSize(1200, 780);
         setMinimumSize(new Dimension(1020, 680));
         setLocationRelativeTo(null);
@@ -142,10 +144,10 @@ public class MainFrame extends JFrame {
         JPanel root = new JPanel(new BorderLayout(0, 0));
         root.setBackground(BG_CANVAS);
 
-        // 1. SIDEBAR KIRI (Gaya Web SaaS)
+        // 1. SIDEBAR KIRI
         root.add(buatSidebar(), BorderLayout.WEST);
 
-        // 2. AREA UTAMA KANAN (Top Header + Multi-Page CardLayout)
+        // 2. AREA UTAMA KANAN
         JPanel mainShell = new JPanel(new BorderLayout(0, 0));
         mainShell.setBackground(BG_CANVAS);
 
@@ -201,7 +203,7 @@ public class MainFrame extends JFrame {
         JLabel lblName = new JLabel("TaskFlow");
         lblName.setFont(new Font(FONT_FAMILY, Font.BOLD, 17));
         lblName.setForeground(Color.WHITE);
-        JLabel lblTag = new JLabel("OOP Workspace");
+        JLabel lblTag = new JLabel("Personal Task Workspace");
         lblTag.setFont(new Font(FONT_FAMILY, Font.PLAIN, 11));
         lblTag.setForeground(SIDEBAR_TEXT);
         brandText.add(lblName);
@@ -242,29 +244,28 @@ public class MainFrame extends JFrame {
         topGroup.add(brandPanel, BorderLayout.NORTH);
         topGroup.add(navList, BorderLayout.CENTER);
 
-        // Kartu Info Arsitektur OOP di Bawah Sidebar
-        RoundedPanel oopCard = new RoundedPanel(12, new Color(30, 41, 59), new Color(51, 65, 85));
-        oopCard.setLayout(new BorderLayout(0, 6));
-        oopCard.setBorder(new EmptyBorder(12, 14, 12, 14));
+        // Kartu Panduan Prioritas di Bawah Sidebar (Ukuran Teks Rapi & Tidak Terpotong)
+        RoundedPanel infoCard = new RoundedPanel(12, new Color(30, 41, 59), new Color(51, 65, 85));
+        infoCard.setLayout(new BorderLayout(0, 6));
+        infoCard.setBorder(new EmptyBorder(12, 14, 12, 14));
 
-        JLabel lblOopTitle = new JLabel("Arsitektur OOP Aktif");
-        lblOopTitle.setFont(new Font(FONT_FAMILY, Font.BOLD, 12));
-        lblOopTitle.setForeground(Color.WHITE);
+        JLabel lblInfoTitle = new JLabel("Prioritas Otomatis");
+        lblInfoTitle.setFont(new Font(FONT_FAMILY, Font.BOLD, 12));
+        lblInfoTitle.setForeground(Color.WHITE);
 
-        JLabel lblOopDesc = new JLabel("<html><body style='width:165px; color:#94A3B8; font-size:10px;'>"
-            + "Abstract Class <b>Task</b> &amp; Polymorphism <b>getPriority()</b> terhubung otomatis ke Dashboard, Tabel &amp; Kalender."
+        JLabel lblInfoDesc = new JLabel("<html><body style='width:148px; color:#94A3B8; font-size:10px; line-height:1.35;'>"
+            + "Tugas proyek dengan tenggat <b>maks. 3 hari</b> otomatis berstatus <b>Mendesak</b>."
             + "</body></html>");
 
-        oopCard.add(lblOopTitle, BorderLayout.NORTH);
-        oopCard.add(lblOopDesc, BorderLayout.CENTER);
+        infoCard.add(lblInfoTitle, BorderLayout.NORTH);
+        infoCard.add(lblInfoDesc, BorderLayout.CENTER);
 
         sidebar.add(topGroup, BorderLayout.NORTH);
-        sidebar.add(oopCard, BorderLayout.SOUTH);
+        sidebar.add(infoCard, BorderLayout.SOUTH);
         return sidebar;
     }
 
     private void pindahHalaman(String pageKey) {
-        this.activePage = pageKey;
         cardLayout.show(pageContainer, pageKey);
 
         btnNavDashboard.setActive("DASHBOARD".equals(pageKey));
@@ -318,7 +319,6 @@ public class MainFrame extends JFrame {
         leftTitles.add(lblBreadcrumb);
         leftTitles.add(lblPageTitle);
 
-        // Kanan Header: Tanggal Hari Ini + Tombol Quick Add
         JPanel rightActions = new JPanel(new FlowLayout(FlowLayout.RIGHT, 12, 2));
         rightActions.setOpaque(false);
 
@@ -369,8 +369,8 @@ public class MainFrame extends JFrame {
         lblKpiAktif = new JLabel("0");
         lblKpiPersen = new JLabel("0%");
 
-        kpiGrid.add(buatKartuKpi("TOTAL TUGAS", lblKpiTotal, "Semua item dalam List<Task>", INDIGO_PRIMARY, INDIGO_SOFT));
-        kpiGrid.add(buatKartuKpi("MENDESAK", lblKpiMendesak, "Proyek deadline ≤ 3 hari", ROSE_MAIN, ROSE_SOFT));
+        kpiGrid.add(buatKartuKpi("TOTAL TUGAS", lblKpiTotal, "Seluruh daftar tugas tercatat", INDIGO_PRIMARY, INDIGO_SOFT));
+        kpiGrid.add(buatKartuKpi("MENDESAK", lblKpiMendesak, "Proyek dengan tenggat maks. 3 hari", ROSE_MAIN, ROSE_SOFT));
         kpiGrid.add(buatKartuKpi("BELUM SELESAI", lblKpiAktif, "Perlu segera dikerjakan", AMBER_MAIN, AMBER_SOFT));
 
         // Kartu KPI ke-4: Progress Bar
@@ -402,21 +402,21 @@ public class MainFrame extends JFrame {
 
         page.add(kpiGrid, BorderLayout.NORTH);
 
-        // 2. Bagian Bawah: 2 Kolom (Kiri: Distribusi Subclass OOP, Kanan: Radar Tugas Terdekat)
+        // 2. Bagian Bawah: 2 Kolom (Kiri: Distribusi Kategori & Prioritas, Kanan: Radar Tugas Terdekat)
         JPanel splitGrid = new JPanel(new GridLayout(1, 2, 18, 0));
         splitGrid.setOpaque(false);
 
-        // Card Kiri: Visual Distribusi Kategori & Prioritas Polymorphism
+        // Card Kiri
         RoundedPanel leftCard = new RoundedPanel(16, BG_SURFACE, BORDER_SUBTLE);
         leftCard.setLayout(new BorderLayout(0, 14));
         leftCard.setBorder(new EmptyBorder(18, 20, 18, 20));
 
         JPanel leftHead = new JPanel(new GridLayout(2, 1, 0, 2));
         leftHead.setOpaque(false);
-        JLabel lblChartTitle = new JLabel("Distribusi Subclass & Prioritas OOP");
+        JLabel lblChartTitle = new JLabel("Distribusi Kategori & Prioritas");
         lblChartTitle.setFont(new Font(FONT_FAMILY, Font.BOLD, 15));
         lblChartTitle.setForeground(TEXT_PRIMARY);
-        JLabel lblChartSub = new JLabel("Perbandingan jumlah objek berdasarkan turunan class Task");
+        JLabel lblChartSub = new JLabel("Perbandingan jumlah tugas berdasarkan kategori yang terdaftar");
         lblChartSub.setFont(new Font(FONT_FAMILY, Font.PLAIN, 12));
         lblChartSub.setForeground(TEXT_MUTED);
         leftHead.add(lblChartTitle);
@@ -429,7 +429,7 @@ public class MainFrame extends JFrame {
         leftCard.add(leftHead, BorderLayout.NORTH);
         leftCard.add(categoryChartContainer, BorderLayout.CENTER);
 
-        // Card Kanan: Radar Tugas Mendesak & Terdekat
+        // Card Kanan
         RoundedPanel rightCard = new RoundedPanel(16, BG_SURFACE, BORDER_SUBTLE);
         rightCard.setLayout(new BorderLayout(0, 12));
         rightCard.setBorder(new EmptyBorder(18, 20, 18, 20));
@@ -488,21 +488,20 @@ public class MainFrame extends JFrame {
         long jmlSedang   = semua.stream().filter(t -> "Sedang".equals(t.getPriority())).count();
 
         categoryChartContainer.removeAll();
-        categoryChartContainer.add(buatBarStatistik("AcademicTask (Prioritas: Tinggi)", (int) jmlAkademik, total, AMBER_MAIN));
+        categoryChartContainer.add(buatBarStatistik("Tugas Akademik (Prioritas: Tinggi)", (int) jmlAkademik, total, AMBER_MAIN));
         categoryChartContainer.add(Box.createVerticalStrut(14));
-        categoryChartContainer.add(buatBarStatistik("DailyTask (Prioritas: Sedang)", (int) jmlHarian, total, INDIGO_PRIMARY));
+        categoryChartContainer.add(buatBarStatistik("Tugas Harian (Prioritas: Sedang)", (int) jmlHarian, total, INDIGO_PRIMARY));
         categoryChartContainer.add(Box.createVerticalStrut(14));
-        categoryChartContainer.add(buatBarStatistik("ProjectTask (Tinggi / Mendesak ≤ 3 hari)", (int) jmlProyek, total, ROSE_MAIN));
+        categoryChartContainer.add(buatBarStatistik("Tugas Proyek (Tinggi / Mendesak, maks. 3 hari)", (int) jmlProyek, total, ROSE_MAIN));
         categoryChartContainer.add(Box.createVerticalStrut(20));
 
-        // Divider
         JSeparator sep = new JSeparator();
         sep.setForeground(BORDER_SUBTLE);
         sep.setMaximumSize(new Dimension(Integer.MAX_VALUE, 1));
         categoryChartContainer.add(sep);
         categoryChartContainer.add(Box.createVerticalStrut(16));
 
-        JLabel lblRingkasanPrioritas = new JLabel("Distribusi Hasil Polymorphism getPriority():");
+        JLabel lblRingkasanPrioritas = new JLabel("Ringkasan Berdasarkan Tingkat Prioritas:");
         lblRingkasanPrioritas.setFont(new Font(FONT_FAMILY, Font.BOLD, 12));
         lblRingkasanPrioritas.setForeground(TEXT_SECONDARY);
         lblRingkasanPrioritas.setAlignmentX(Component.LEFT_ALIGNMENT);
@@ -621,7 +620,7 @@ public class MainFrame extends JFrame {
         lblJudul.setFont(new Font(FONT_FAMILY, Font.BOLD, 13));
         lblJudul.setForeground(TEXT_PRIMARY);
 
-        String meta = t.getJenis() + " (" + t.getDetail() + ")  •  Deadline: " + t.getDeadline();
+        String meta = t.getJenis() + " (" + t.getDetail() + ")  •  Deadline: " + t.getDeadline().format(FORMAT_TANGGAL);
         JLabel lblMeta = new JLabel(meta);
         lblMeta.setFont(new Font(FONT_FAMILY, Font.PLAIN, 11));
         lblMeta.setForeground(t.getDeadline().isBefore(LocalDate.now()) ? ROSE_MAIN : TEXT_SECONDARY);
@@ -636,13 +635,7 @@ public class MainFrame extends JFrame {
         ModernButton btnDone = new ModernButton("Selesai", EMERALD_SOFT, new Color(209, 250, 229), EMERALD_MAIN);
         btnDone.setFont(new Font(FONT_FAMILY, Font.BOLD, 11));
         btnDone.setBorder(new EmptyBorder(6, 10, 6, 10));
-        btnDone.addActionListener(e -> {
-            int idx = manager.getSemuaTask().indexOf(t);
-            if (idx != -1) {
-                manager.tandaiSelesai(idx);
-                sinkronkanSemuaTampilan();
-            }
-        });
+        btnDone.addActionListener(e -> konfirmasiDanSelesaikanTask(t));
 
         right.add(badge);
         right.add(btnDone);
@@ -738,13 +731,12 @@ public class MainFrame extends JFrame {
         cmbJenis = buatModernComboBox(new String[]{"Akademik", "Harian", "Proyek"});
         cmbJenis.addActionListener(e -> updateLabelDetail());
 
-        txtDeadline = new ModernTextField("YYYY-MM-DD");
-        txtDeadline.setText(LocalDate.now().plusDays(3).toString());
+        txtDeadline = new ModernTextField("DD-MM-YYYY");
+        txtDeadline.setText(LocalDate.now().plusDays(3).format(FORMAT_TANGGAL));
 
         lblDetail = buatLabelForm("Mata Kuliah");
         txtDetail = new ModernTextField("Masukkan nama mata kuliah...");
 
-        // Fitur 7: Tekan Enter di input field langsung tambah task
         ActionListener enterAction = e -> tambahTask();
         txtJudul.addActionListener(enterAction);
         txtDeadline.addActionListener(enterAction);
@@ -771,7 +763,7 @@ public class MainFrame extends JFrame {
         // Baris Label Bawah
         gbc.insets = new Insets(0, 0, 5, 16);
         gbc.gridx = 0; gbc.gridy = 2;
-        grid.add(buatLabelForm("Batas Waktu (YYYY-MM-DD)"), gbc);
+        grid.add(buatLabelForm("Batas Waktu (DD-MM-YYYY)"), gbc);
 
         gbc.insets = new Insets(0, 0, 5, 0);
         gbc.gridx = 1; gbc.gridy = 2;
@@ -786,7 +778,7 @@ public class MainFrame extends JFrame {
         gbc.gridx = 1; gbc.gridy = 3;
         grid.add(txtDetail, gbc);
 
-        // Fitur 1: Quick-Pick Deadline Chips + Action Buttons
+        // Quick-Pick Deadline Chips + Action Buttons
         JPanel bottomBar = new JPanel(new BorderLayout(12, 0));
         bottomBar.setOpaque(false);
 
@@ -839,7 +831,6 @@ public class MainFrame extends JFrame {
         JPanel controls = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 0));
         controls.setOpaque(false);
 
-        // Fitur 5: Dropdown Sorting
         JLabel lblSort = new JLabel("Urutkan:");
         lblSort.setFont(new Font(FONT_FAMILY, Font.PLAIN, 12));
         lblSort.setForeground(TEXT_SECONDARY);
@@ -931,12 +922,10 @@ public class MainFrame extends JFrame {
         page.setBackground(BG_CANVAS);
         page.setBorder(new EmptyBorder(18, 26, 22, 26));
 
-        // Kiri: Kartu Kalender Bulanan
         RoundedPanel calendarCard = new RoundedPanel(16, BG_SURFACE, BORDER_SUBTLE);
         calendarCard.setLayout(new BorderLayout(0, 12));
         calendarCard.setBorder(new EmptyBorder(16, 18, 16, 18));
 
-        // Toolbar Navigasi Bulan
         JPanel calToolbar = new JPanel(new BorderLayout());
         calToolbar.setOpaque(false);
 
@@ -977,7 +966,6 @@ public class MainFrame extends JFrame {
         calToolbar.add(lblCalendarMonth, BorderLayout.WEST);
         calToolbar.add(navControls, BorderLayout.EAST);
 
-        // Header Nama Hari (Min - Sab) + Grid Tanggal
         JPanel calendarBody = new JPanel(new BorderLayout(0, 6));
         calendarBody.setOpaque(false);
 
@@ -1001,7 +989,7 @@ public class MainFrame extends JFrame {
         calendarCard.add(calToolbar, BorderLayout.NORTH);
         calendarCard.add(calendarBody, BorderLayout.CENTER);
 
-        // Kanan: Panel Detail Agenda pada Tanggal Terpilih
+        // Panel Agenda Kanan
         RoundedPanel agendaCard = new RoundedPanel(16, BG_SURFACE, BORDER_SUBTLE);
         agendaCard.setLayout(new BorderLayout(0, 12));
         agendaCard.setPreferredSize(new Dimension(310, 0));
@@ -1034,7 +1022,7 @@ public class MainFrame extends JFrame {
         ModernButton btnAddOnDate = new ModernButton("+ Tambah Tugas di Tanggal Ini", INDIGO_PRIMARY, INDIGO_HOVER, Color.WHITE);
         btnAddOnDate.addActionListener(e -> {
             pindahHalaman("TASKS");
-            txtDeadline.setText(selectedCalendarDate.toString());
+            txtDeadline.setText(selectedCalendarDate.format(FORMAT_TANGGAL));
             txtJudul.requestFocus();
         });
 
@@ -1057,7 +1045,7 @@ public class MainFrame extends JFrame {
         calendarGridPanel.removeAll();
 
         LocalDate firstOfMonth = currentMonth.atDay(1);
-        int startOffset = firstOfMonth.getDayOfWeek().getValue() % 7; // Minggu = 0, Senin = 1, ...
+        int startOffset = firstOfMonth.getDayOfWeek().getValue() % 7;
         LocalDate gridStart = firstOfMonth.minusDays(startOffset);
         LocalDate today = LocalDate.now();
         List<Task> semua = manager.getSemuaTask();
@@ -1105,7 +1093,6 @@ public class MainFrame extends JFrame {
         cell.setBorder(new EmptyBorder(5, 6, 5, 6));
         cell.setCursor(new Cursor(Cursor.HAND_CURSOR));
 
-        // Angka Tanggal di Pojok Kiri Atas
         JPanel topNum = new JPanel(new BorderLayout());
         topNum.setOpaque(false);
 
@@ -1135,7 +1122,6 @@ public class MainFrame extends JFrame {
         topNum.add(lblDay, BorderLayout.WEST);
         cell.add(topNum, BorderLayout.NORTH);
 
-        // Daftar Pill Tugas di Dalam Sel Kalender
         JPanel pillsWrap = new JPanel();
         pillsWrap.setLayout(new BoxLayout(pillsWrap, BoxLayout.Y_AXIS));
         pillsWrap.setOpaque(false);
@@ -1267,13 +1253,7 @@ public class MainFrame extends JFrame {
             ModernButton btnDone = new ModernButton("Selesai", EMERALD_SOFT, new Color(209, 250, 229), EMERALD_MAIN);
             btnDone.setFont(new Font(FONT_FAMILY, Font.BOLD, 10));
             btnDone.setBorder(new EmptyBorder(4, 10, 4, 10));
-            btnDone.addActionListener(e -> {
-                int idx = manager.getSemuaTask().indexOf(t);
-                if (idx != -1) {
-                    manager.tandaiSelesai(idx);
-                    sinkronkanSemuaTampilan();
-                }
-            });
+            btnDone.addActionListener(e -> konfirmasiDanSelesaikanTask(t));
             botBar.add(btnDone, BorderLayout.EAST);
         } else {
             JLabel lblDone = new JLabel("Selesai");
@@ -1334,7 +1314,6 @@ public class MainFrame extends JFrame {
                 table.repaint();
             }
 
-            // Fitur 7: Double-click baris untuk tandai selesai
             @Override
             public void mouseClicked(MouseEvent e) {
                 if (e.getClickCount() == 2 && table.getSelectedRow() != -1) {
@@ -1343,7 +1322,6 @@ public class MainFrame extends JFrame {
             }
         });
 
-        // Fitur 7: Tombol Delete pada keyboard
         InputMap im = table.getInputMap(JComponent.WHEN_ANCESTOR_OF_FOCUSED_COMPONENT);
         ActionMap am = table.getActionMap();
         im.put(KeyStroke.getKeyStroke(KeyEvent.VK_DELETE, 0), "hapusBaris");
@@ -1389,7 +1367,6 @@ public class MainFrame extends JFrame {
                     lbl.setForeground(col == 0 ? TEXT_MUTED : TEXT_PRIMARY);
                 }
 
-                // Fitur 3: Strikethrough & redup saat tugas selesai
                 if (task != null && task.isSelesai()) {
                     if (col == 1 || col == 3) {
                         lbl.setText("<html><s>" + escapeHtml(text) + "</s></html>");
@@ -1399,7 +1376,6 @@ public class MainFrame extends JFrame {
                         lbl.setBackground(new Color(250, 251, 253));
                     }
                 } else if (task != null && col == 4) {
-                    // Fitur 2: Warna deadline terlambat / hari ini
                     if (task.getDeadline().isBefore(LocalDate.now())) {
                         lbl.setForeground(ROSE_MAIN);
                         lbl.setFont(new Font(FONT_FAMILY, Font.BOLD, 12));
@@ -1445,6 +1421,46 @@ public class MainFrame extends JFrame {
     }
 
     // =========================================================
+    // VERIFIKASI DUA LANGKAH PENYELESAIAN TUGAS
+    // =========================================================
+    private void konfirmasiDanSelesaikanTask(Task task) {
+        if (task == null) return;
+
+        if (task.isSelesai()) {
+            JOptionPane.showMessageDialog(
+                this,
+                "Tugas \"" + task.getJudul() + "\" sudah berstatus Selesai.",
+                "Informasi Tugas",
+                JOptionPane.INFORMATION_MESSAGE
+            );
+            return;
+        }
+
+        Object[] opsi = {"Ya, Tandai Selesai", "Batal"};
+        int pilihan = JOptionPane.showOptionDialog(
+            this,
+            "Apakah Anda yakin tugas ini sudah benar-benar selesai?\n\n"
+                + "• Judul Tugas   : " + task.getJudul() + "\n"
+                + "• Kategori        : " + task.getJenis() + " (" + task.getDetail() + ")\n"
+                + "• Batas Waktu  : " + task.getDeadline().format(FORMAT_TANGGAL),
+            "Konfirmasi Penyelesaian Tugas",
+            JOptionPane.YES_NO_OPTION,
+            JOptionPane.QUESTION_MESSAGE,
+            null,
+            opsi,
+            opsi[1] // Default tombol aktif adalah "Batal" untuk mencegah kepencet tidak sengaja
+        );
+
+        if (pilihan == JOptionPane.YES_OPTION) {
+            int realIndex = manager.getSemuaTask().indexOf(task);
+            if (realIndex != -1) {
+                manager.tandaiSelesai(realIndex);
+                sinkronkanSemuaTampilan();
+            }
+        }
+    }
+
+    // =========================================================
     // METHOD UTAMA SESUAI CLASS DIAGRAM
     // =========================================================
 
@@ -1462,10 +1478,10 @@ public class MainFrame extends JFrame {
 
         LocalDate deadline;
         try {
-            deadline = LocalDate.parse(deadlineStr);
+            deadline = LocalDate.parse(deadlineStr, FORMAT_TANGGAL);
         } catch (DateTimeParseException ex) {
             JOptionPane.showMessageDialog(this,
-                "Format deadline tidak valid! Gunakan format YYYY-MM-DD (contoh: 2026-12-05).",
+                "Format deadline tidak valid! Gunakan format DD-MM-YYYY (contoh: 05-12-2026).",
                 "Format Tanggal Salah", JOptionPane.ERROR_MESSAGE);
             txtDeadline.requestFocus();
             return;
@@ -1516,19 +1532,13 @@ public class MainFrame extends JFrame {
         }
 
         Task terpilih = model.getTaskAt(selectedRow);
-        int realIndex = manager.getSemuaTask().indexOf(terpilih);
-
-        if (realIndex != -1) {
-            manager.tandaiSelesai(realIndex);
-            sinkronkanSemuaTampilan();
-        }
+        konfirmasiDanSelesaikanTask(terpilih);
     }
 
     public void filterJenis() {
         refreshTabel();
     }
 
-    // Sinkronisasi seluruh halaman (Dashboard, Tabel, Kalender) setiap kali data berubah
     private void sinkronkanSemuaTampilan() {
         refreshTabel();
         perbaruiStatistik();
@@ -1566,7 +1576,7 @@ public class MainFrame extends JFrame {
 
     private void resetForm() {
         txtJudul.setText("");
-        txtDeadline.setText(LocalDate.now().plusDays(3).toString());
+        txtDeadline.setText(LocalDate.now().plusDays(3).format(FORMAT_TANGGAL));
         cmbJenis.setSelectedIndex(0);
         txtDetail.setText("");
         txtJudul.requestFocus();
@@ -1587,7 +1597,6 @@ public class MainFrame extends JFrame {
         lblKpiPersen.setText(persen + "%");
         progressBar.setValue(persen);
 
-        // Update live counter badge pada menu sidebar
         btnNavTasks.setBadgeCount((int) aktif);
         btnNavCalendar.setBadgeCount((int) mendesak);
     }
@@ -1651,7 +1660,6 @@ public class MainFrame extends JFrame {
                 g2.fill(new RoundRectangle2D.Float(0, 0, getWidth(), getHeight(), 10, 10));
             }
 
-            // Gambar ikon vektor minimalis
             g2.setColor(active ? Color.WHITE : SIDEBAR_TEXT);
             g2.setStroke(new BasicStroke(1.6f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
             int ix = 14;
@@ -1677,7 +1685,6 @@ public class MainFrame extends JFrame {
                 }
             }
 
-            // Badge angka di kanan tombol navigasi
             if (badgeCount > 0) {
                 String bTxt = String.valueOf(badgeCount);
                 g2.setFont(new Font(FONT_FAMILY, Font.BOLD, 10));
@@ -1711,7 +1718,7 @@ public class MainFrame extends JFrame {
         chip.setFont(new Font(FONT_FAMILY, Font.BOLD, 11));
         chip.setBorder(new EmptyBorder(5, 11, 5, 11));
         chip.setBorderColor(BORDER_SUBTLE);
-        chip.addActionListener(e -> txtDeadline.setText(LocalDate.now().plusDays(tambahHari).toString()));
+        chip.addActionListener(e -> txtDeadline.setText(LocalDate.now().plusDays(tambahHari).format(FORMAT_TANGGAL)));
         return chip;
     }
 
