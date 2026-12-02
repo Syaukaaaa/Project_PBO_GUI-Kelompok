@@ -71,7 +71,7 @@ PENYIMPANAN DATA
 - Maven
 
 ## Struktur Proyek
-
+```
 Project_PBO_GUI-Kelompok/
 ├── pom.xml
 ├── db/
@@ -92,6 +92,7 @@ Project_PBO_GUI-Kelompok/
     └── view/
         ├── MainFrame.java       # Tampilan utama (GUI) dan method main
         └── TaskTableModel.java  # Model data untuk tabel
+```
 
 ## Setup Database
 
