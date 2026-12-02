@@ -125,7 +125,7 @@ Prasyarat: JDK 21+, Maven, dan PostgreSQL yang sudah berjalan di `localhost:5432
 
 1. Clone repository
    ```bash
-   git clone https://github.com/username/Project_PBO_GUI-Kelompok.git
+   git clone https://github.com/Syaukaaaa/Project_PBO_GUI-Kelompok.git
    cd Project_PBO_GUI-Kelompok
    ```
 
