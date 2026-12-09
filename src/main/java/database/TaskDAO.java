@@ -1,15 +1,18 @@
 package database;
-
-import model.Task;
-import model.TaskFactory;
-
-import java.sql.*;
+import java.sql.Connection;
+import java.sql.Date;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Statement;
+import java.sql.Types;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 
+import model.Task;
+import model.TaskFactory;
 public class TaskDAO {
-
     // INSERT, id yang dibuat database langsung disimpan ke objek Task
     public void tambah(Task task) throws SQLException {
         String sql = "INSERT INTO tasks (judul, deadline, selesai, jenis, detail) VALUES (?, ?, ?, ?, ?)";
@@ -35,7 +38,6 @@ public class TaskDAO {
             }
         }
     }
-
     // SELECT semua tugas
     public List<Task> getAll() throws SQLException {
         List<Task> hasil = new ArrayList<>();
@@ -62,7 +64,6 @@ public class TaskDAO {
         }
         return hasil;
     }
-
     // UPDATE status selesai
     public void tandaiSelesai(int id) throws SQLException {
         String sql = "UPDATE tasks SET selesai = TRUE WHERE id = ?";
@@ -73,7 +74,6 @@ public class TaskDAO {
             ps.executeUpdate();
         }
     }
-
     // DELETE
     public void hapus(int id) throws SQLException {
         String sql = "DELETE FROM tasks WHERE id = ?";
